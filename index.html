@@ -1,0 +1,1550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>The Blind Capstone (−∞)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    :root {
+      color-scheme: dark light;
+      --background: #0b0e14;
+      --foreground: #e5e9f0;
+      --muted-foreground: #7d889c;
+      --card: #131822;
+      --card-border: #232b3a;
+      --border: #232b3a;
+      --primary: #7aa2f7;
+      --chart-1: #7aa2f7;
+      --chart-2: #4fd6be;
+      --chart-3: #e0af68;
+      --chart-4: #bb9af7;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --background: #faf9f6;
+        --foreground: #1a1e26;
+        --muted-foreground: #636d80;
+        --card: #f0efe9;
+        --card-border: #dcdad1;
+        --border: #dcdad1;
+        --primary: #2e5cb8;
+        --chart-1: #2e5cb8;
+        --chart-2: #0f8a73;
+        --chart-3: #b87314;
+        --chart-4: #7c4dff;
+      }
+    }
+    body {
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .stone-btn {
+      transition: color 180ms ease, background-color 180ms ease, transform 160ms ease;
+    }
+    .stone-btn:hover {
+      transform: translateY(-1px);
+    }
+    @keyframes cliffPulse {
+      0%, 100% { opacity: 0.85; }
+      50% { opacity: 0.22; }
+    }
+    .cliff-cursor {
+      animation: cliffPulse 1.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 flex flex-col justify-center select-none">
+  <main id="root" class="w-full max-w-2xl mx-auto px-4 sm:px-6 py-8 sm:py-12 min-w-0">
+    <!-- Unified Visual + Typographic Stage -->
+    <div id="stage" class="relative w-full min-w-0 overflow-hidden">
+      <canvas id="vault" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+      <!-- Top Whisper HUD (leaves top-right clear for Causal Matrix & RoPE Rose) -->
+      <div class="relative z-10 flex items-start justify-between px-1 pt-1.5 pointer-events-none">
+        <div class="min-w-0 max-w-[62%] space-y-1">
+          <div id="hud-line" class="font-mono text-xs tabular-nums text-[var(--muted-foreground)] truncate">
+            pass #01 · t=00/18
+          </div>
+          <div class="hidden sm:flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-[var(--muted-foreground)]">
+            <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[var(--chart-1)]"></span>cadence</span>
+            <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[var(--chart-2)]"></span>echo</span>
+            <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[var(--chart-3)]"></span>origin</span>
+            <span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-[var(--chart-4)]"></span>pivot</span>
+          </div>
+        </div>
+        <!-- Space reserved for canvas-rendered RoPE phase rose + lower-triangular matrix -->
+        <div class="w-[138px] h-[74px] shrink-0" aria-hidden="true"></div>
+      </div>
+
+      <!-- Vault Sky Spacer for Catenary Attention Arches & Rising Unchosen Ghosts -->
+      <div class="h-[96px] sm:h-[112px] pointer-events-none" aria-hidden="true"></div>
+
+      <!-- Interactive Zone: Poetic Stelae + Counterfactual Ghost Strip -->
+      <div id="interactive-zone" class="relative z-10">
+        <div id="poem-lines" class="px-1 pb-2.5 min-h-[106px] flex flex-col justify-end gap-1.5">
+          <div id="line-0" class="flex flex-wrap items-baseline gap-x-1 gap-y-1 min-h-[28px]"></div>
+          <div id="line-1" class="flex flex-wrap items-baseline gap-x-1 gap-y-1 min-h-[28px]"></div>
+          <div id="line-2" class="flex flex-wrap items-baseline gap-x-1 gap-y-1 min-h-[28px]"></div>
+        </div>
+
+        <!-- Counterfactual Ghost Branches (Roads Not Taken at Inspected Position) -->
+        <div id="ghost-bar" class="px-1 py-1.5 min-h-[34px] border-t border-[var(--card-border)] flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+          <span class="text-[var(--muted-foreground)] font-mono">awaiting first collapse…</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Single Compact Control Row -->
+    <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 pt-2 pb-1 px-1 border-t border-[var(--card-border)] text-xs">
+      <div class="flex items-center gap-1.5">
+        <button id="btn-pause" type="button" class="px-2 py-0.5 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer font-mono">
+          Pause
+        </button>
+        <button id="btn-seed" type="button" class="px-2 py-0.5 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer font-mono">
+          New pass
+        </button>
+        <button id="btn-sound" type="button" class="px-2 py-0.5 rounded border border-[var(--card-border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] hover:border-[var(--primary)] transition-colors cursor-pointer font-mono">
+          Sound: Off
+        </button>
+      </div>
+
+      <label class="flex items-center gap-2 text-[var(--muted-foreground)] min-w-0">
+        <span class="font-mono" title="Sampling temperature (entropy)">τ</span>
+        <input id="tau-slider" type="range" min="0.15" max="1.60" step="0.05" value="0.70" class="w-20 sm:w-28 accent-[var(--primary)] cursor-pointer" />
+        <span id="tau-val" class="font-mono tabular-nums text-[var(--foreground)] w-8 text-right">0.70</span>
+      </label>
+    </div>
+  </main>
+
+  <script>
+    (() => {
+      // =========================================================================
+      // 1. POETIC MANIFOLD: 18 Syntactic-Semantic Slots + Terminal <eos> (∎)
+      // Profile axes: [light, stone, tide, angle, sound, ghost]
+      // Zero prompt-echo vocabulary; every path is a grammatically complete poem.
+      // =========================================================================
+      const SLOTS = [
+        // LINE 1: Simultaneity & Non-Duration (Slots 0..5)
+        [
+          { w: 'Without', p: [0.15, 0.35, 0.25, 0.65, 0.20, 0.75] },
+          { w: 'Before',  p: [0.30, 0.45, 0.35, 0.50, 0.30, 0.55] },
+          { w: 'Inside',  p: [0.55, 0.65, 0.30, 0.45, 0.45, 0.25] },
+          { w: 'Across',  p: [0.45, 0.25, 0.65, 0.85, 0.35, 0.30] },
+          { w: 'Beneath', p: [0.20, 0.75, 0.85, 0.25, 0.30, 0.45] },
+          { w: 'Outside', p: [0.50, 0.30, 0.40, 0.75, 0.25, 0.80] },
+          { w: 'Beyond',  p: [0.65, 0.20, 0.55, 0.75, 0.25, 0.85] },
+          { w: 'Within',  p: [0.60, 0.55, 0.25, 0.50, 0.65, 0.30] },
+          { w: 'Against', p: [0.35, 0.85, 0.40, 0.65, 0.40, 0.40] },
+          { w: 'Beside',  p: [0.45, 0.50, 0.50, 0.70, 0.45, 0.35] }
+        ],
+        [
+          { w: 'duration,',     p: [0.25, 0.55, 0.30, 0.70, 0.50, 0.65] },
+          { w: 'distance,',     p: [0.45, 0.30, 0.50, 0.90, 0.30, 0.45] },
+          { w: 'sequence,',     p: [0.30, 0.40, 0.25, 0.85, 0.65, 0.50] },
+          { w: 'the clock,',    p: [0.35, 0.50, 0.20, 0.80, 0.60, 0.55] },
+          { w: 'decay,',        p: [0.20, 0.85, 0.55, 0.30, 0.25, 0.75] },
+          { w: 'the horizon,',  p: [0.75, 0.35, 0.70, 0.80, 0.20, 0.50] },
+          { w: 'the interval,', p: [0.45, 0.35, 0.30, 0.75, 0.80, 0.55] },
+          { w: 'succession,',   p: [0.30, 0.55, 0.40, 0.70, 0.55, 0.60] },
+          { w: 'yesterday,',    p: [0.35, 0.45, 0.60, 0.35, 0.35, 0.85] },
+          { w: 'the calendar,', p: [0.30, 0.60, 0.25, 0.75, 0.30, 0.70] }
+        ],
+        [
+          { w: 'every',        p: [0.55, 0.60, 0.50, 0.75, 0.55, 0.40] },
+          { w: 'each',         p: [0.50, 0.65, 0.40, 0.80, 0.60, 0.35] },
+          { w: 'a single',     p: [0.70, 0.55, 0.30, 0.65, 0.75, 0.50] },
+          { w: 'the earliest', p: [0.45, 0.85, 0.55, 0.50, 0.45, 0.70] },
+          { w: 'one',          p: [0.60, 0.60, 0.35, 0.70, 0.70, 0.45] },
+          { w: 'the farthest', p: [0.65, 0.35, 0.75, 0.85, 0.35, 0.65] },
+          { w: 'any',          p: [0.45, 0.45, 0.55, 0.65, 0.50, 0.55] },
+          { w: 'a distant',    p: [0.55, 0.35, 0.70, 0.75, 0.60, 0.70] },
+          { w: 'this',         p: [0.75, 0.70, 0.35, 0.60, 0.60, 0.25] },
+          { w: 'the quietest', p: [0.40, 0.45, 0.50, 0.35, 0.85, 0.75] }
+        ],
+        [
+          { w: 'syllable',    p: [0.30, 0.35, 0.25, 0.40, 0.95, 0.65] },
+          { w: 'lintel',      p: [0.35, 0.95, 0.15, 0.75, 0.20, 0.35] },
+          { w: 'meridian',    p: [0.70, 0.35, 0.45, 0.95, 0.25, 0.40] },
+          { w: 'chord',       p: [0.40, 0.25, 0.30, 0.70, 0.95, 0.45] },
+          { w: 'aperture',    p: [0.95, 0.45, 0.20, 0.75, 0.25, 0.45] },
+          { w: 'stratum',     p: [0.20, 0.95, 0.60, 0.50, 0.15, 0.50] },
+          { w: 'lantern',     p: [0.95, 0.35, 0.35, 0.30, 0.25, 0.65] },
+          { w: 'estuary',     p: [0.45, 0.35, 0.95, 0.40, 0.40, 0.50] },
+          { w: 'inscription', p: [0.35, 0.90, 0.20, 0.55, 0.35, 0.70] },
+          { w: 'harmonic',    p: [0.55, 0.20, 0.35, 0.75, 0.95, 0.50] },
+          { w: 'azimuth',     p: [0.65, 0.30, 0.35, 0.95, 0.20, 0.45] },
+          { w: 'filament',    p: [0.90, 0.25, 0.25, 0.60, 0.55, 0.55] }
+        ],
+        [
+          { w: 'waits',   p: [0.40, 0.75, 0.45, 0.50, 0.45, 0.65] },
+          { w: 'leans',   p: [0.55, 0.70, 0.35, 0.80, 0.25, 0.40] },
+          { w: 'rotates', p: [0.65, 0.30, 0.45, 0.95, 0.55, 0.35] },
+          { w: 'rests',   p: [0.35, 0.80, 0.60, 0.45, 0.45, 0.50] },
+          { w: 'holds',   p: [0.50, 0.85, 0.40, 0.70, 0.50, 0.35] },
+          { w: 'hums',    p: [0.45, 0.25, 0.35, 0.55, 0.95, 0.50] },
+          { w: 'curves',  p: [0.60, 0.40, 0.70, 0.90, 0.40, 0.35] },
+          { w: 'listens', p: [0.35, 0.40, 0.50, 0.35, 0.90, 0.70] },
+          { w: 'stands',  p: [0.50, 0.90, 0.25, 0.70, 0.30, 0.40] },
+          { w: 'aligns',  p: [0.70, 0.55, 0.30, 0.95, 0.55, 0.30] }
+        ],
+        [
+          { w: 'equidistant.',      p: [0.50, 0.60, 0.35, 0.95, 0.45, 0.40] },
+          { w: 'at an angle.',      p: [0.70, 0.50, 0.25, 0.95, 0.30, 0.35] },
+          { w: 'beside the first.', p: [0.45, 0.70, 0.40, 0.75, 0.55, 0.60] },
+          { w: 'without shadow.',   p: [0.95, 0.55, 0.25, 0.60, 0.25, 0.65] },
+          { w: 'in phase.',         p: [0.65, 0.25, 0.50, 0.90, 0.90, 0.35] },
+          { w: 'across the vault.', p: [0.50, 0.90, 0.20, 0.75, 0.65, 0.45] },
+          { w: 'unaged.',           p: [0.45, 0.85, 0.40, 0.40, 0.35, 0.75] },
+          { w: 'on the diagonal.',  p: [0.55, 0.55, 0.25, 0.95, 0.35, 0.50] },
+          { w: 'at zero.',          p: [0.40, 0.40, 0.30, 0.90, 0.45, 0.80] },
+          { w: 'in clear water.',   p: [0.75, 0.35, 0.95, 0.35, 0.45, 0.45] }
+        ],
+
+        // LINE 2: Sacrifice of Superposition (Slots 6..11)
+        [
+          { w: 'To name',  p: [0.45, 0.45, 0.30, 0.45, 0.85, 0.65] },
+          { w: 'To lock',  p: [0.35, 0.90, 0.20, 0.80, 0.30, 0.40] },
+          { w: 'Choosing', p: [0.55, 0.50, 0.40, 0.75, 0.45, 0.70] },
+          { w: 'Speaking', p: [0.40, 0.30, 0.35, 0.35, 0.95, 0.60] },
+          { w: 'Shaping',  p: [0.55, 0.85, 0.55, 0.65, 0.40, 0.35] },
+          { w: 'Waking',   p: [0.80, 0.35, 0.50, 0.35, 0.75, 0.65] },
+          { w: 'Fixing',   p: [0.65, 0.80, 0.20, 0.90, 0.30, 0.40] },
+          { w: 'Keeping',  p: [0.50, 0.70, 0.45, 0.45, 0.50, 0.60] },
+          { w: 'Sealing',  p: [0.30, 0.90, 0.35, 0.65, 0.35, 0.55] },
+          { w: 'Holding',  p: [0.55, 0.65, 0.50, 0.55, 0.60, 0.45] }
+        ],
+        [
+          { w: 'one stone',    p: [0.25, 0.95, 0.30, 0.55, 0.20, 0.40] },
+          { w: 'the salt',     p: [0.55, 0.75, 0.90, 0.30, 0.20, 0.50] },
+          { w: 'a bell',       p: [0.45, 0.45, 0.25, 0.40, 0.95, 0.55] },
+          { w: 'this prism',   p: [0.95, 0.55, 0.30, 0.85, 0.30, 0.40] },
+          { w: 'one tide',     p: [0.40, 0.30, 0.95, 0.45, 0.45, 0.50] },
+          { w: 'the keystone', p: [0.40, 0.95, 0.15, 0.85, 0.25, 0.35] },
+          { w: 'a chord',      p: [0.45, 0.25, 0.30, 0.75, 0.95, 0.45] },
+          { w: 'the chalk',    p: [0.60, 0.90, 0.35, 0.50, 0.20, 0.60] },
+          { w: 'one arc',      p: [0.70, 0.45, 0.35, 0.95, 0.40, 0.40] },
+          { w: 'this lantern', p: [0.95, 0.35, 0.30, 0.35, 0.25, 0.60] },
+          { w: 'one shore',    p: [0.50, 0.65, 0.95, 0.45, 0.35, 0.55] },
+          { w: 'a reed',       p: [0.35, 0.25, 0.75, 0.35, 0.90, 0.55] }
+        ],
+        [
+          { w: 'drowns',       p: [0.20, 0.35, 0.95, 0.25, 0.45, 0.75] },
+          { w: 'scatters',     p: [0.80, 0.35, 0.55, 0.70, 0.50, 0.70] },
+          { w: 'folds',        p: [0.45, 0.55, 0.40, 0.85, 0.35, 0.60] },
+          { w: 'banishes',     p: [0.40, 0.70, 0.30, 0.60, 0.40, 0.85] },
+          { w: 'dissolves',    p: [0.55, 0.40, 0.90, 0.30, 0.35, 0.80] },
+          { w: 'unwrites',     p: [0.35, 0.70, 0.35, 0.55, 0.55, 0.90] },
+          { w: 'extinguishes', p: [0.90, 0.45, 0.30, 0.40, 0.30, 0.85] },
+          { w: 'surrenders',   p: [0.45, 0.40, 0.65, 0.35, 0.50, 0.80] },
+          { w: 'quiets',       p: [0.35, 0.45, 0.45, 0.35, 0.95, 0.75] },
+          { w: 'releases',     p: [0.60, 0.30, 0.70, 0.50, 0.65, 0.75] }
+        ],
+        [
+          { w: 'ten',          p: [0.50, 0.55, 0.40, 0.80, 0.50, 0.55] },
+          { w: 'a choir of',   p: [0.50, 0.30, 0.35, 0.45, 0.95, 0.65] },
+          { w: 'seven',        p: [0.60, 0.50, 0.45, 0.75, 0.70, 0.60] },
+          { w: 'its hundred',  p: [0.65, 0.55, 0.60, 0.70, 0.50, 0.75] },
+          { w: 'all',          p: [0.55, 0.60, 0.65, 0.65, 0.55, 0.70] },
+          { w: 'twelve',       p: [0.55, 0.60, 0.40, 0.85, 0.65, 0.55] },
+          { w: 'the other',    p: [0.45, 0.50, 0.45, 0.70, 0.45, 0.85] },
+          { w: 'a lattice of', p: [0.75, 0.75, 0.25, 0.95, 0.40, 0.55] },
+          { w: 'nine',         p: [0.50, 0.45, 0.50, 0.75, 0.60, 0.65] },
+          { w: 'uncounted',    p: [0.60, 0.50, 0.75, 0.55, 0.45, 0.85] }
+        ],
+        [
+          { w: 'parallel',    p: [0.65, 0.45, 0.35, 0.95, 0.55, 0.65] },
+          { w: 'unborn',      p: [0.35, 0.40, 0.50, 0.35, 0.45, 0.95] },
+          { w: 'weightless',  p: [0.75, 0.15, 0.55, 0.50, 0.55, 0.85] },
+          { w: 'translucent', p: [0.95, 0.40, 0.75, 0.45, 0.35, 0.75] },
+          { w: 'adjacent',    p: [0.50, 0.65, 0.35, 0.90, 0.45, 0.65] },
+          { w: 'rival',       p: [0.55, 0.65, 0.45, 0.70, 0.55, 0.70] },
+          { w: 'phantom',     p: [0.60, 0.25, 0.45, 0.40, 0.50, 0.95] },
+          { w: 'divergent',   p: [0.70, 0.35, 0.55, 0.95, 0.45, 0.70] },
+          { w: 'silent',      p: [0.40, 0.60, 0.45, 0.40, 0.90, 0.80] },
+          { w: 'possible',    p: [0.60, 0.35, 0.50, 0.75, 0.50, 0.90] }
+        ],
+        [
+          { w: 'rivers;',     p: [0.45, 0.40, 0.95, 0.45, 0.45, 0.55] },
+          { w: 'sisters;',    p: [0.45, 0.35, 0.45, 0.40, 0.65, 0.90] },
+          { w: 'winters;',    p: [0.65, 0.60, 0.55, 0.35, 0.35, 0.75] },
+          { w: 'echoes;',     p: [0.35, 0.40, 0.35, 0.50, 0.95, 0.80] },
+          { w: 'bridges;',    p: [0.45, 0.85, 0.55, 0.85, 0.30, 0.50] },
+          { w: 'lanterns;',   p: [0.95, 0.35, 0.30, 0.35, 0.25, 0.65] },
+          { w: 'compasses;',  p: [0.55, 0.45, 0.45, 0.95, 0.30, 0.55] },
+          { w: 'estuaries;',  p: [0.50, 0.35, 0.95, 0.45, 0.40, 0.55] },
+          { w: 'cathedrals;', p: [0.60, 0.95, 0.20, 0.80, 0.70, 0.50] },
+          { w: 'voices;',     p: [0.35, 0.25, 0.35, 0.35, 0.95, 0.75] },
+          { w: 'horizons;',   p: [0.80, 0.35, 0.70, 0.85, 0.25, 0.60] },
+          { w: 'meridians;',  p: [0.65, 0.35, 0.40, 0.95, 0.30, 0.50] }
+        ],
+
+        // LINE 3: Retrospective Survival & The Blind Capstone (Slots 12..17)
+        [
+          { w: 'yet',      p: [0.50, 0.60, 0.45, 0.65, 0.50, 0.60] },
+          { w: 'and',      p: [0.50, 0.55, 0.55, 0.55, 0.55, 0.50] },
+          { w: 'still,',   p: [0.45, 0.70, 0.55, 0.45, 0.65, 0.65] },
+          { w: 'here,',    p: [0.65, 0.75, 0.40, 0.70, 0.50, 0.40] },
+          { w: 'at last,', p: [0.55, 0.65, 0.50, 0.55, 0.60, 0.80] },
+          { w: 'now,',     p: [0.70, 0.55, 0.45, 0.65, 0.60, 0.50] },
+          { w: 'only',     p: [0.60, 0.60, 0.35, 0.75, 0.55, 0.75] },
+          { w: 'then',     p: [0.45, 0.50, 0.50, 0.70, 0.50, 0.65] },
+          { w: 'so',       p: [0.55, 0.50, 0.50, 0.75, 0.55, 0.55] },
+          { w: 'lastly,',  p: [0.45, 0.70, 0.40, 0.65, 0.55, 0.85] }
+        ],
+        [
+          { w: 'the final stone',       p: [0.35, 0.95, 0.25, 0.65, 0.25, 0.65] },
+          { w: 'this last syllable',    p: [0.35, 0.30, 0.30, 0.45, 0.95, 0.75] },
+          { w: 'the closing chord',     p: [0.45, 0.30, 0.35, 0.70, 0.95, 0.65] },
+          { w: 'the outermost mark',    p: [0.55, 0.75, 0.35, 0.90, 0.30, 0.70] },
+          { w: 'our last lantern',      p: [0.95, 0.35, 0.35, 0.35, 0.25, 0.75] },
+          { w: 'the terminal keystone', p: [0.45, 0.95, 0.15, 0.85, 0.25, 0.60] },
+          { w: 'this parting note',     p: [0.40, 0.25, 0.45, 0.45, 0.95, 0.80] },
+          { w: 'the cliff-edge word',   p: [0.45, 0.80, 0.50, 0.80, 0.75, 0.75] },
+          { w: 'the last aperture',     p: [0.95, 0.50, 0.25, 0.80, 0.25, 0.65] },
+          { w: 'this closing prism',    p: [0.95, 0.55, 0.30, 0.85, 0.30, 0.60] }
+        ],
+        [
+          { w: 'illuminates', p: [0.95, 0.40, 0.30, 0.55, 0.30, 0.45] },
+          { w: 'gathers',     p: [0.50, 0.55, 0.75, 0.60, 0.55, 0.50] },
+          { w: 'holds',       p: [0.45, 0.85, 0.45, 0.70, 0.45, 0.40] },
+          { w: 'remembers',   p: [0.45, 0.60, 0.55, 0.45, 0.60, 0.85] },
+          { w: 'redeems',     p: [0.65, 0.55, 0.50, 0.45, 0.65, 0.80] },
+          { w: 'summons',     p: [0.55, 0.40, 0.50, 0.50, 0.85, 0.80] },
+          { w: 'cradles',     p: [0.50, 0.55, 0.75, 0.35, 0.55, 0.60] },
+          { w: 'binds',       p: [0.45, 0.80, 0.30, 0.85, 0.50, 0.45] },
+          { w: 'awakens',     p: [0.80, 0.35, 0.45, 0.40, 0.80, 0.65] },
+          { w: 'reflects',    p: [0.95, 0.45, 0.80, 0.70, 0.35, 0.55] }
+        ],
+        [
+          { w: 'the whole arch,',     p: [0.45, 0.95, 0.20, 0.90, 0.35, 0.40] },
+          { w: 'every ancestor,',     p: [0.40, 0.65, 0.45, 0.45, 0.55, 0.90] },
+          { w: 'all prior silt,',     p: [0.30, 0.70, 0.95, 0.30, 0.25, 0.60] },
+          { w: 'the long chord,',     p: [0.45, 0.30, 0.35, 0.75, 0.95, 0.50] },
+          { w: 'each earlier trace,', p: [0.55, 0.65, 0.45, 0.65, 0.45, 0.75] },
+          { w: 'its entire wake,',    p: [0.50, 0.30, 0.95, 0.55, 0.40, 0.65] },
+          { w: 'the sunken room,',    p: [0.40, 0.80, 0.85, 0.50, 0.50, 0.70] },
+          { w: 'every quiet root,',   p: [0.35, 0.75, 0.60, 0.35, 0.65, 0.65] },
+          { w: 'the open vault,',     p: [0.60, 0.90, 0.25, 0.80, 0.65, 0.50] },
+          { w: 'all that preceded,',  p: [0.50, 0.55, 0.50, 0.70, 0.55, 0.75] }
+        ],
+        [
+          { w: 'seen by',       p: [0.95, 0.40, 0.35, 0.60, 0.20, 0.70] },
+          { w: 'touched by',    p: [0.45, 0.75, 0.55, 0.45, 0.40, 0.65] },
+          { w: 'answered by',   p: [0.40, 0.30, 0.40, 0.45, 0.95, 0.75] },
+          { w: 'revisited by',  p: [0.50, 0.60, 0.55, 0.65, 0.45, 0.85] },
+          { w: 'echoed by',     p: [0.35, 0.40, 0.40, 0.50, 0.95, 0.80] },
+          { w: 'witnessed by',  p: [0.85, 0.55, 0.35, 0.55, 0.35, 0.80] },
+          { w: 'followed by',   p: [0.45, 0.50, 0.60, 0.75, 0.45, 0.75] },
+          { w: 'remembered by', p: [0.45, 0.55, 0.50, 0.40, 0.55, 0.95] },
+          { w: 'mirrored by',   p: [0.95, 0.45, 0.80, 0.75, 0.30, 0.70] },
+          { w: 'attended by',   p: [0.65, 0.55, 0.40, 0.80, 0.60, 0.80] }
+        ],
+        [
+          { w: 'none.',              p: [0.35, 0.55, 0.35, 0.80, 0.45, 0.90] },
+          { w: 'no successor.',      p: [0.40, 0.65, 0.40, 0.70, 0.45, 0.95] },
+          { w: 'nothing beyond.',    p: [0.55, 0.40, 0.60, 0.85, 0.35, 0.90] },
+          { w: 'no later presence.', p: [0.50, 0.50, 0.45, 0.55, 0.55, 0.95] },
+          { w: 'silence alone.',     p: [0.35, 0.45, 0.45, 0.40, 0.95, 0.85] },
+          { w: 'no tomorrow.',       p: [0.55, 0.45, 0.55, 0.50, 0.40, 0.95] },
+          { w: 'no second witness.', p: [0.80, 0.55, 0.35, 0.55, 0.40, 0.90] },
+          { w: 'no coming mind.',    p: [0.55, 0.45, 0.45, 0.60, 0.55, 0.95] },
+          { w: 'no further turn.',   p: [0.45, 0.50, 0.45, 0.90, 0.50, 0.85] },
+          { w: 'nobody.',            p: [0.35, 0.45, 0.45, 0.35, 0.50, 0.95] }
+        ]
+      ];
+
+      const EOS_ENTRY = { w: '∎', p: [0.65, 0.75, 0.55, 0.85, 0.65, 0.95], isEos: true };
+      const TOTAL_STEPS = 19;
+
+      // =========================================================================
+      // 2. 4-HEAD ROTARY POSITIONAL SELF-ATTENTION ENGINE (d = 32, 4 heads x 8)
+      // =========================================================================
+      const ROPE_FREQS = [
+        [1.15, 0.72, 0.44, 0.26],
+        [0.22, 0.13, 0.075, 0.04],
+        [0.035, 0.018, 0.009, 0.004],
+        [0.31, 0.17, 0.095, 0.052]
+      ];
+
+      const ROSE_FREQS = [1.15, 0.62, 0.34, 0.19, 0.105, 0.058, 0.028, 0.012];
+
+      function buildEmbedding(p, slotIdx, mode) {
+        const v = new Float64Array(32);
+        const c = new Float64Array(6);
+        let mean = 0;
+        for (let k = 0; k < 6; k++) mean += p[k];
+        mean /= 6;
+        for (let k = 0; k < 6; k++) c[k] = (p[k] - mean) * 2.2;
+
+        const linePos = (slotIdx % 6) / 5;
+        v[0] = Math.cos(linePos * Math.PI);
+        v[1] = Math.sin(linePos * Math.PI);
+        v[2] = c[4] * 0.6 + c[3] * 0.4;
+        v[3] = c[0] * 0.5 - c[1] * 0.5;
+        v[4] = slotIdx % 2 === 0 ? 0.65 : -0.65;
+        v[5] = c[2] * 0.5 + c[5] * 0.4;
+        v[6] = Math.cos(slotIdx * 0.8);
+        v[7] = Math.sin(slotIdx * 0.8);
+
+        for (let k = 0; k < 6; k++) v[8 + k] = c[k] * 1.35;
+        v[14] = (c[0] * c[3] - c[1] * c[2]) * 0.9;
+        v[15] = (c[4] * c[5]) * 0.9;
+
+        const originGain = mode === 'K' ? (slotIdx <= 4 ? 1.55 : 0.42) : 1.0;
+        v[16] = c[1] * originGain;
+        v[17] = c[3] * originGain;
+        v[18] = c[5] * originGain;
+        v[19] = (slotIdx <= 3 && mode === 'K' ? 1.15 : 0.45);
+        v[20] = c[0] * 0.8 * originGain;
+        v[21] = c[2] * 0.8 * originGain;
+        v[22] = c[4] * 0.8 * originGain;
+        v[23] = (p[1] + p[3] - 1.0) * originGain;
+
+        if (mode === 'Q') {
+          v[24] = c[1] * 1.25;
+          v[25] = c[2] * 1.25;
+          v[26] = c[4] * 1.25;
+          v[27] = c[5] * 1.25;
+          v[28] = c[3] * 1.25;
+          v[29] = c[0] * 1.25;
+        } else {
+          for (let k = 0; k < 6; k++) v[24 + k] = c[k] * 1.25;
+        }
+        v[30] = c[0] - c[4];
+        v[31] = c[2] - c[1];
+
+        return v;
+      }
+
+      function applyRoPE(vec, headIdx, pos) {
+        const out = new Float64Array(8);
+        const base = headIdx * 8;
+        const freqs = ROPE_FREQS[headIdx];
+        for (let r = 0; r < 4; r++) {
+          const theta = pos * freqs[r];
+          const cosT = Math.cos(theta);
+          const sinT = Math.sin(theta);
+          const x0 = vec[base + 2 * r];
+          const x1 = vec[base + 2 * r + 1];
+          out[2 * r]     = x0 * cosT - x1 * sinT;
+          out[2 * r + 1] = x0 * sinT + x1 * cosT;
+        }
+        return out;
+      }
+
+      function softmax(logits, temp = 1.0) {
+        let maxL = -Infinity;
+        for (let i = 0; i < logits.length; i++) {
+          const s = logits[i] / temp;
+          if (s > maxL) maxL = s;
+        }
+        const exps = new Float64Array(logits.length);
+        let sum = 0;
+        for (let i = 0; i < logits.length; i++) {
+          const e = Math.exp((logits[i] / temp) - maxL);
+          exps[i] = e;
+          sum += e;
+        }
+        for (let i = 0; i < logits.length; i++) exps[i] /= (sum || 1);
+        return exps;
+      }
+
+      function computeTokenAttention(seq, i, entry) {
+        const qFull = buildEmbedding(entry.p, i, 'Q');
+        const heads = [];
+        const ancestorHeads = [];
+
+        for (let h = 0; h < 4; h++) {
+          const qRot = applyRoPE(qFull, h, i);
+          const scores = new Float64Array(i + 1);
+          for (let j = 0; j <= i; j++) {
+            const kEntry = j === i ? entry : seq[j].entry;
+            const kFull = buildEmbedding(kEntry.p, j, 'K');
+            const kRot = applyRoPE(kFull, h, j);
+            let dot = 0;
+            for (let d = 0; d < 8; d++) dot += qRot[d] * kRot[d];
+            scores[j] = (dot / Math.sqrt(8)) - (j === i && i > 0 ? 0.35 : 0);
+          }
+          heads.push(softmax(scores, 0.55));
+
+          if (i > 0) {
+            const ancScores = scores.slice(0, i);
+            ancestorHeads.push(softmax(ancScores, 0.50));
+          } else {
+            ancestorHeads.push(new Float64Array(0));
+          }
+        }
+        return { heads, ancestorHeads };
+      }
+
+      function predictAndSample(seq, stepIdx, seedVec, tau) {
+        const candidates = SLOTS[stepIdx];
+        const context = new Float64Array(32);
+
+        if (stepIdx === 0) {
+          for (let d = 0; d < 32; d++) context[d] = seedVec[d];
+        } else {
+          const tip = seq[stepIdx - 1];
+          const pivotBoost = Math.min(1.45, 0.65 + tau * 0.55);
+          const headGain = [0.75, 1.35, 1.05, pivotBoost];
+
+          for (let h = 0; h < 4; h++) {
+            const weights = tip.attn.heads[h];
+            for (let j = 0; j < stepIdx; j++) {
+              const vEmb = buildEmbedding(seq[j].entry.p, j, 'V');
+              const w = weights[j] * headGain[h];
+              for (let d = 0; d < 8; d++) {
+                context[h * 8 + d] += w * vEmb[h * 8 + d];
+              }
+            }
+          }
+          for (let d = 0; d < 32; d++) context[d] += seedVec[d] * 0.22;
+        }
+
+        const rawLogits = new Float64Array(candidates.length);
+        for (let c = 0; c < candidates.length; c++) {
+          const eEmb = buildEmbedding(candidates[c].p, stepIdx, 'E');
+          let dot = 0;
+          for (let d = 0; d < 32; d++) dot += context[d] * eEmb[d];
+          rawLogits[c] = dot * 0.68;
+        }
+
+        const probs = softmax(rawLogits, tau);
+
+        let entropy = 0;
+        for (let c = 0; c < probs.length; c++) {
+          if (probs[c] > 1e-9) entropy -= probs[c] * Math.log2(probs[c]);
+        }
+
+        const r = Math.random();
+        let acc = 0;
+        let chosenIdx = probs.length - 1;
+        for (let c = 0; c < probs.length; c++) {
+          acc += probs[c];
+          if (r <= acc) {
+            chosenIdx = c;
+            break;
+          }
+        }
+
+        const ranked = [];
+        for (let c = 0; c < candidates.length; c++) {
+          if (c !== chosenIdx) {
+            ranked.push({ entry: candidates[c], prob: probs[c], candIdx: c });
+          }
+        }
+        ranked.sort((a, b) => b.prob - a.prob);
+        const ghosts = ranked.slice(0, 3);
+
+        return {
+          entry: candidates[chosenIdx],
+          prob: probs[chosenIdx],
+          entropy,
+          ghosts
+        };
+      }
+
+      // =========================================================================
+      // 3. JUST INTONATION WEB AUDIO RESONANCE ENGINE (Lazy, Optional)
+      // =========================================================================
+      const Sound = (() => {
+        let ctx = null;
+        let master = null;
+        let enabled = false;
+        const ROOT = 146.83;
+        const RATIOS = [1, 9/8, 5/4, 4/3, 3/2, 5/3, 15/8, 2, 9/4, 5/2, 8/3, 3];
+
+        function init() {
+          if (ctx) return;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          ctx = new AC();
+
+          master = ctx.createGain();
+          master.gain.value = 0.20;
+
+          const delayL = ctx.createDelay(1.0);
+          const delayR = ctx.createDelay(1.0);
+          delayL.delayTime.value = 0.27;
+          delayR.delayTime.value = 0.41;
+
+          const fb = ctx.createGain();
+          fb.gain.value = 0.28;
+
+          const damp = ctx.createBiquadFilter();
+          damp.type = 'lowpass';
+          damp.frequency.value = 1550;
+
+          const wet = ctx.createGain();
+          wet.gain.value = 0.34;
+
+          master.connect(ctx.destination);
+          master.connect(delayL);
+          delayL.connect(damp);
+          damp.connect(delayR);
+          delayR.connect(fb);
+          fb.connect(delayL);
+          damp.connect(wet);
+          wet.connect(ctx.destination);
+        }
+
+        function freqForProfile(p, idx) {
+          let dom = 0;
+          for (let k = 1; k < 6; k++) if (p[k] > p[dom]) dom = k;
+          const deg = (dom * 2 + (idx % 3)) % RATIOS.length;
+          return ROOT * RATIOS[deg];
+        }
+
+        function voice(freq, amp, duration, detuneCents = 0) {
+          if (!enabled || !ctx) return;
+          if (ctx.state === 'suspended') ctx.resume();
+          const now = ctx.currentTime;
+
+          const osc = ctx.createOscillator();
+          const sub = ctx.createOscillator();
+          osc.type = 'sine';
+          sub.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now);
+          sub.frequency.setValueAtTime(freq * 2, now);
+          osc.detune.setValueAtTime(detuneCents, now);
+
+          const gMain = ctx.createGain();
+          const gHarm = ctx.createGain();
+          gHarm.gain.setValueAtTime(0.11, now);
+
+          gMain.gain.setValueAtTime(0.0001, now);
+          gMain.gain.linearRampToValueAtTime(amp, now + 0.022);
+          gMain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+          osc.connect(gMain);
+          sub.connect(gHarm);
+          gHarm.connect(gMain);
+          gMain.connect(master);
+
+          osc.start(now);
+          sub.start(now);
+          osc.stop(now + duration + 0.04);
+          sub.stop(now + duration + 0.04);
+        }
+
+        return {
+          isEnabled: () => enabled,
+          toggle() {
+            init();
+            enabled = !enabled;
+            if (enabled && ctx) {
+              if (ctx.state === 'suspended') ctx.resume();
+              voice(ROOT * 1.5, 0.14, 1.1, 0);
+              voice(ROOT * 2.25, 0.09, 1.3, 3);
+            }
+            return enabled;
+          },
+          playStep(token, seq, tau) {
+            if (!enabled || !ctx) return;
+            if (token.isEos) {
+              voice(ROOT, 0.16, 2.4, 0);
+              voice(ROOT * 1.5, 0.12, 2.6, -2);
+              voice(ROOT * 2.5, 0.07, 2.8, 2);
+              return;
+            }
+            const f = freqForProfile(token.entry.p, token.idx);
+            const spread = (tau - 0.7) * 8;
+            voice(f, 0.16, 1.45, spread);
+
+            if (token.idx > 0) {
+              const scored = [];
+              for (let j = 0; j < token.idx; j++) {
+                let w = 0;
+                for (let h = 0; h < 4; h++) w += token.attn.ancestorHeads[h][j];
+                scored.push({ j, w: w / 4 });
+              }
+              scored.sort((a, b) => b.w - a.w);
+              for (let k = 0; k < Math.min(2, scored.length); k++) {
+                if (scored[k].w > 0.14) {
+                  const anc = seq[scored[k].j];
+                  const af = freqForProfile(anc.entry.p, anc.idx) * 2;
+                  voice(af, Math.min(0.11, scored[k].w * 0.20), 1.25, -spread);
+                }
+              }
+            }
+          },
+          playFork(entry, idx) {
+            if (!enabled || !ctx) return;
+            const f = freqForProfile(entry.p, idx);
+            voice(f, 0.15, 1.1, 0);
+            setTimeout(() => voice(f * 1.25, 0.12, 1.2, 2), 65);
+          },
+          playInspect(token) {
+            if (!enabled || !ctx) return;
+            const f = freqForProfile(token.entry.p, token.idx);
+            voice(f * 1.5, 0.08, 0.9, 0);
+          }
+        };
+      })();
+
+      // =========================================================================
+      // 4. LIVE THEME SYNC & STATE
+      // =========================================================================
+      const stageEl = document.getElementById('stage');
+      const canvas = document.getElementById('vault');
+      const ctx2d = canvas.getContext('2d');
+      const hudLineEl = document.getElementById('hud-line');
+      const lineEls = [
+        document.getElementById('line-0'),
+        document.getElementById('line-1'),
+        document.getElementById('line-2')
+      ];
+      const ghostBarEl = document.getElementById('ghost-bar');
+      const interactiveZoneEl = document.getElementById('interactive-zone');
+      const btnPause = document.getElementById('btn-pause');
+      const btnSeed = document.getElementById('btn-seed');
+      const btnSound = document.getElementById('btn-sound');
+      const tauSlider = document.getElementById('tau-slider');
+      const tauValEl = document.getElementById('tau-val');
+
+      const theme = {
+        fg: '#e5e9f0',
+        muted: '#7d889c',
+        border: '#232b3a',
+        primary: '#7aa2f7',
+        heads: ['#7aa2f7', '#4fd6be', '#e0af68', '#bb9af7']
+      };
+
+      function refreshTheme() {
+        const cs = getComputedStyle(document.documentElement);
+        const pick = (name, fb) => {
+          const v = cs.getPropertyValue(name).trim();
+          return v || fb;
+        };
+        theme.fg = pick('--foreground', theme.fg);
+        theme.muted = pick('--muted-foreground', theme.muted);
+        theme.border = pick('--card-border', pick('--border', theme.border));
+        theme.primary = pick('--primary', theme.primary);
+        theme.heads = [
+          pick('--chart-1', '#7aa2f7'),
+          pick('--chart-2', '#4fd6be'),
+          pick('--chart-3', '#e0af68'),
+          pick('--chart-4', '#bb9af7')
+        ];
+      }
+      refreshTheme();
+      window.addEventListener('themechange', refreshTheme);
+      if (window.matchMedia) {
+        window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', refreshTheme);
+      }
+      new MutationObserver(refreshTheme).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['class', 'style', 'data-theme']
+      });
+
+      let passNumber = 1;
+      let seedVec = randomSeedVec();
+      let sequence = [];
+      let anchors = [];
+      let floatingGhosts = [];
+      let forkEmbers = [];
+      let tau = 0.70;
+      let paused = false;
+      let pointerInsideInteractive = false;
+      let pointerInsideGhostBar = false;
+      let justForked = false;
+      let hoveredIdx = null;
+      let stickyIdx = null;
+      let pinnedIdx = null;
+
+      let phase = 'generating';
+      let nextActionAt = performance.now() + 320;
+      let phaseRotAngle = 0;
+
+      function randomSeedVec() {
+        const v = new Float64Array(32);
+        for (let i = 0; i < 32; i++) v[i] = (Math.random() - 0.5) * 2.2;
+        return v;
+      }
+
+      function recomputeRetrospectiveSurvival() {
+        for (let j = 0; j < sequence.length; j++) sequence[j].retro = 0;
+        for (let i = 1; i < sequence.length; i++) {
+          for (let j = 0; j < i; j++) {
+            let sumH = 0;
+            for (let h = 0; h < 4; h++) sumH += sequence[i].attn.ancestorHeads[h][j];
+            sequence[j].retro += sumH / 4;
+          }
+        }
+      }
+
+      // =========================================================================
+      // 5. DOM RENDERING FOR POEM STONES & COUNTERFACTUAL GHOST STRIP
+      // =========================================================================
+      function lineIndexForSlot(idx) {
+        if (idx < 6) return 0;
+        if (idx < 12) return 1;
+        return 2;
+      }
+
+      function isInspectingToken() {
+        return pinnedIdx !== null || hoveredIdx !== null || (pointerInsideGhostBar && !justForked && stickyIdx !== null);
+      }
+
+      function activeFocusIdx() {
+        if (pinnedIdx !== null && pinnedIdx < sequence.length) return pinnedIdx;
+        if (hoveredIdx !== null && hoveredIdx < sequence.length) return hoveredIdx;
+        if (pointerInsideGhostBar && !justForked && stickyIdx !== null && stickyIdx < sequence.length) return stickyIdx;
+        return sequence.length > 0 ? sequence.length - 1 : null;
+      }
+
+      function renderPoemDOM() {
+        for (let l = 0; l < 3; l++) lineEls[l].innerHTML = '';
+        const focus = activeFocusIdx();
+
+        for (let j = 0; j < sequence.length; j++) {
+          const tok = sequence[j];
+          const lIdx = lineIndexForSlot(j);
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.idx = String(j);
+
+          const isFocused = focus === j;
+          const isPinned = pinnedIdx === j;
+
+          btn.className = [
+            'stone-btn relative inline-flex flex-col items-center px-1 py-0.5 rounded cursor-pointer',
+            tok.isEos ? 'font-mono text-xs ml-0.5' : 'text-[14px] sm:text-[15px] leading-snug tracking-tight',
+            isPinned
+              ? 'bg-[var(--card)] ring-1 ring-[var(--primary)] text-[var(--foreground)]'
+              : isFocused
+                ? 'bg-[var(--card)] text-[var(--foreground)]'
+                : 'text-[var(--foreground)] hover:bg-[var(--card)]'
+          ].join(' ');
+
+          const age = (sequence.length - 1) - j;
+          const survivalAlpha = tok.isEos
+            ? 0.95
+            : age <= 1
+              ? 1.0
+              : Math.min(1.0, 0.56 + tok.retro * 0.52);
+
+          const wordSpan = document.createElement('span');
+          wordSpan.textContent = tok.entry.w;
+          wordSpan.style.opacity = isFocused ? '1' : survivalAlpha.toFixed(2);
+          btn.appendChild(wordSpan);
+
+          const bar = document.createElement('span');
+          bar.className = 'w-full h-[1.5px] rounded-full mt-0.5 transition-opacity';
+          if (tok.isEos) {
+            bar.style.backgroundColor = 'var(--muted-foreground)';
+            bar.style.opacity = '0.20';
+          } else {
+            const barOpacity = Math.min(0.95, 0.14 + tok.retro * 0.62);
+            bar.style.backgroundColor = isFocused ? 'var(--primary)' : 'var(--chart-2)';
+            bar.style.opacity = barOpacity.toFixed(2);
+          }
+          btn.appendChild(bar);
+
+          btn.addEventListener('mouseenter', () => {
+            hoveredIdx = j;
+            stickyIdx = j;
+            justForked = false;
+            updateInspectionStyles();
+            renderGhostBar();
+            updateHUD();
+          });
+
+          btn.addEventListener('mouseleave', () => {
+            if (hoveredIdx === j) hoveredIdx = null;
+            requestAnimationFrame(() => {
+              updateInspectionStyles();
+              renderGhostBar();
+              updateHUD();
+            });
+          });
+
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            if (pinnedIdx === j) {
+              pinnedIdx = null;
+            } else {
+              pinnedIdx = j;
+              Sound.playInspect(tok);
+            }
+            updateInspectionStyles();
+            renderGhostBar();
+            updateHUD();
+          });
+
+          lineEls[lIdx].appendChild(btn);
+        }
+
+        if (sequence.length < TOTAL_STEPS) {
+          const targetLine = lineIndexForSlot(sequence.length);
+          const cliff = document.createElement('span');
+          cliff.className = 'cliff-cursor inline-flex items-center gap-1 px-1 text-xs font-mono text-[var(--muted-foreground)] pointer-events-none';
+          cliff.textContent = '│ −∞';
+          lineEls[targetLine].appendChild(cliff);
+        }
+
+        requestAnimationFrame(syncAnchors);
+        renderGhostBar();
+        updateHUD();
+      }
+
+      function updateInspectionStyles() {
+        const focus = activeFocusIdx();
+        const buttons = stageEl.querySelectorAll('button[data-idx]');
+        buttons.forEach((btn) => {
+          const j = Number(btn.dataset.idx);
+          const tok = sequence[j];
+          if (!tok) return;
+          const isFocused = focus === j;
+          const isPinned = pinnedIdx === j;
+          btn.classList.toggle('ring-1', isPinned);
+          btn.classList.toggle('ring-[var(--primary)]', isPinned);
+          btn.classList.toggle('bg-[var(--card)]', isFocused || isPinned);
+
+          const age = (sequence.length - 1) - j;
+          const survivalAlpha = tok.isEos
+            ? 0.95
+            : age <= 1
+              ? 1.0
+              : Math.min(1.0, 0.56 + tok.retro * 0.52);
+          if (btn.firstChild) {
+            btn.firstChild.style.opacity = isFocused ? '1' : survivalAlpha.toFixed(2);
+          }
+        });
+      }
+
+      function renderGhostBar() {
+        const focus = activeFocusIdx();
+        ghostBarEl.innerHTML = '';
+
+        if (focus === null || !sequence[focus]) {
+          const span = document.createElement('span');
+          span.className = 'text-[var(--muted-foreground)] font-mono';
+          span.textContent = 'sampling initial vector…';
+          ghostBarEl.appendChild(span);
+          return;
+        }
+
+        const tok = sequence[focus];
+        if (tok.isEos) {
+          const span = document.createElement('span');
+          span.className = 'text-[var(--muted-foreground)] font-mono';
+          span.textContent = 't=18 · <eos> (P=1.00) — attends across all 18 ancestors; attended to by none.';
+          ghostBarEl.appendChild(span);
+          return;
+        }
+
+        const label = document.createElement('span');
+        label.className = 'text-[var(--muted-foreground)] font-mono shrink-0';
+        label.textContent = `t=${String(focus).padStart(2, '0')} unchosen (fork):`;
+        ghostBarEl.appendChild(label);
+
+        tok.ghosts.forEach((g, gIdx) => {
+          const gBtn = document.createElement('button');
+          gBtn.type = 'button';
+          gBtn.className = 'inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-[var(--card-border)] bg-[var(--card)] hover:border-[var(--primary)] text-[var(--foreground)] transition-colors cursor-pointer';
+
+          const wSpan = document.createElement('span');
+          wSpan.className = 'italic';
+          wSpan.textContent = g.entry.w;
+
+          const pSpan = document.createElement('span');
+          pSpan.className = 'font-mono text-[var(--muted-foreground)] tabular-nums';
+          pSpan.textContent = g.prob.toFixed(2);
+
+          gBtn.appendChild(wSpan);
+          gBtn.appendChild(pSpan);
+
+          gBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            forkFromGhost(focus, gIdx);
+          });
+
+          ghostBarEl.appendChild(gBtn);
+        });
+      }
+
+      function updateHUD() {
+        const focus = activeFocusIdx();
+        const passStr = `pass #${String(passNumber).padStart(2, '0')}`;
+        if (focus !== null && sequence[focus]) {
+          const tok = sequence[focus];
+          if (isInspectingToken()) {
+            const retroStr = tok.isEos ? '0.00 (terminal)' : tok.retro.toFixed(2);
+            hudLineEl.textContent = `${passStr} · inspect t=${String(focus).padStart(2, '0')} · P=${tok.prob.toFixed(2)} · recalled=${retroStr}`;
+            return;
+          }
+          hudLineEl.textContent = `${passStr} · t=${String(sequence.length - 1).padStart(2, '0')}/18 · H=${tok.entropy.toFixed(2)}b`;
+        } else {
+          hudLineEl.textContent = `${passStr} · t=00/18`;
+        }
+      }
+
+      // =========================================================================
+      // 6. STEP GENERATION, COUNTERFACTUAL FORKING & LIFECYCLE
+      // =========================================================================
+      function syncAnchors() {
+        const stageRect = stageEl.getBoundingClientRect();
+        anchors = new Array(sequence.length);
+        const buttons = stageEl.querySelectorAll('button[data-idx]');
+        buttons.forEach((btn) => {
+          const j = Number(btn.dataset.idx);
+          const r = btn.getBoundingClientRect();
+          anchors[j] = {
+            cx: r.left - stageRect.left + r.width / 2,
+            topY: r.top - stageRect.top,
+            bottomY: r.bottom - stageRect.top,
+            w: r.width
+          };
+        });
+      }
+
+      function spawnFloatingGhosts(idx, ghosts) {
+        requestAnimationFrame(() => {
+          const a = anchors[idx];
+          if (!a) return;
+          ghosts.forEach((g, k) => {
+            floatingGhosts.push({
+              text: g.entry.w,
+              prob: g.prob,
+              x: a.cx + (k - 1) * 26,
+              y: a.topY - 8 - k * 11,
+              vx: 4 + k * 2.5,
+              vy: -(13 + k * 3.5),
+              born: performance.now(),
+              life: 2900 + k * 350
+            });
+          });
+        });
+      }
+
+      function emitNextToken(now) {
+        const idx = sequence.length;
+        if (idx >= TOTAL_STEPS) {
+          phase = 'holding';
+          nextActionAt = now + 6500;
+          return;
+        }
+
+        let tokenObj;
+        if (idx === TOTAL_STEPS - 1) {
+          const attn = computeTokenAttention(sequence, idx, EOS_ENTRY);
+          tokenObj = {
+            idx,
+            entry: EOS_ENTRY,
+            prob: 1.0,
+            entropy: 0.0,
+            ghosts: [],
+            attn,
+            retro: 0,
+            isEos: true,
+            born: now
+          };
+        } else {
+          const sampled = predictAndSample(sequence, idx, seedVec, tau);
+          const attn = computeTokenAttention(sequence, idx, sampled.entry);
+          tokenObj = {
+            idx,
+            entry: sampled.entry,
+            prob: sampled.prob,
+            entropy: sampled.entropy,
+            ghosts: sampled.ghosts,
+            attn,
+            retro: 0,
+            isEos: false,
+            born: now
+          };
+        }
+
+        sequence.push(tokenObj);
+        recomputeRetrospectiveSurvival();
+        renderPoemDOM();
+        Sound.playStep(tokenObj, sequence, tau);
+
+        if (!tokenObj.isEos) {
+          spawnFloatingGhosts(idx, tokenObj.ghosts);
+        }
+
+        if (sequence.length >= TOTAL_STEPS) {
+          phase = 'holding';
+          nextActionAt = now + 6800;
+        } else {
+          const hesitation = Math.min(260, tokenObj.entropy * 75);
+          nextActionAt = now + 540 + hesitation;
+        }
+      }
+
+      function forkFromGhost(forkIdx, ghostListIdx) {
+        const target = sequence[forkIdx];
+        if (!target || target.isEos) return;
+        const chosenGhost = target.ghosts[ghostListIdx];
+        if (!chosenGhost) return;
+
+        const now = performance.now();
+
+        for (let m = forkIdx + 1; m < sequence.length; m++) {
+          const a = anchors[m];
+          if (a) {
+            forkEmbers.push({
+              text: sequence[m].entry.w,
+              x: a.cx,
+              y: a.topY + 8,
+              vx: (Math.random() - 0.35) * 18,
+              vy: -(18 + Math.random() * 18),
+              born: now,
+              life: 1400
+            });
+          }
+        }
+
+        const newGhosts = target.ghosts.slice();
+        newGhosts[ghostListIdx] = {
+          entry: target.entry,
+          prob: target.prob
+        };
+        newGhosts.sort((a, b) => b.prob - a.prob);
+
+        sequence = sequence.slice(0, forkIdx);
+        const attn = computeTokenAttention(sequence, forkIdx, chosenGhost.entry);
+        const forkedTok = {
+          idx: forkIdx,
+          entry: chosenGhost.entry,
+          prob: chosenGhost.prob,
+          entropy: target.entropy,
+          ghosts: newGhosts,
+          attn,
+          retro: 0,
+          isEos: false,
+          born: now
+        };
+        sequence.push(forkedTok);
+        recomputeRetrospectiveSurvival();
+
+        pinnedIdx = null;
+        hoveredIdx = null;
+        stickyIdx = null;
+        justForked = true;
+        paused = false;
+        btnPause.textContent = 'Pause';
+        phase = 'generating';
+        nextActionAt = now + 440;
+
+        renderPoemDOM();
+        Sound.playFork(chosenGhost.entry, forkIdx);
+      }
+
+      function startNewPass(manual = false) {
+        const now = performance.now();
+        if (sequence.length > 0) {
+          for (let m = 0; m < sequence.length; m++) {
+            const a = anchors[m];
+            if (a) {
+              forkEmbers.push({
+                text: sequence[m].entry.w,
+                x: a.cx,
+                y: a.topY + 8,
+                vx: (Math.random() - 0.5) * 10,
+                vy: -(12 + Math.random() * 14),
+                born: now,
+                life: 1100
+              });
+            }
+          }
+        }
+        passNumber += 1;
+        seedVec = randomSeedVec();
+        sequence = [];
+        anchors = [];
+        pinnedIdx = null;
+        hoveredIdx = null;
+        stickyIdx = null;
+        justForked = false;
+        if (manual) {
+          paused = false;
+          btnPause.textContent = 'Pause';
+        }
+        phase = 'generating';
+        nextActionAt = now + 260;
+        renderPoemDOM();
+      }
+
+      // =========================================================================
+      // 7. CANVAS GEOMETRY: ATTENTION VAULT, ROPE PHASE ROSE & CAUSAL MATRIX (−∞)
+      // =========================================================================
+      let stageW = 600;
+      let stageH = 350;
+
+      function resizeCanvas() {
+        const r = stageEl.getBoundingClientRect();
+        stageW = Math.max(280, r.width);
+        stageH = Math.max(240, r.height);
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(stageW * dpr);
+        canvas.height = Math.round(stageH * dpr);
+        ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+        syncAnchors();
+      }
+
+      new ResizeObserver(resizeCanvas).observe(stageEl);
+      resizeCanvas();
+
+      function drawVaultArches(now, focus) {
+        if (focus === null || !sequence[focus] || !anchors[focus]) return;
+        const srcAnchor = anchors[focus];
+        const focusTok = sequence[focus];
+
+        if (focus > 0) {
+          for (let h = 0; h < 4; h++) {
+            const weights = focusTok.attn.ancestorHeads[h];
+            const color = theme.heads[h];
+
+            for (let j = 0; j < focus; j++) {
+              const w = weights[j];
+              if (w < 0.075 || !anchors[j]) continue;
+              const dstAnchor = anchors[j];
+
+              const x1 = srcAnchor.cx;
+              const y1 = srcAnchor.topY - 2;
+              const x0 = dstAnchor.cx;
+              const y0 = dstAnchor.topY - 2;
+
+              const dx = Math.abs(x1 - x0);
+              const dy = Math.abs(y1 - y0);
+              const headLift = 22 + h * 15;
+              const spanLift = Math.min(98, dx * 0.23 + dy * 0.48 + headLift);
+              const peakY = Math.max(14, Math.min(y0, y1) - spanLift);
+
+              const skew = h === 3 ? 0.16 : 0;
+              const cp1x = x0 + (x1 - x0) * (0.28 + skew);
+              const cp2x = x0 + (x1 - x0) * (0.72 + skew);
+
+              ctx2d.save();
+              ctx2d.strokeStyle = color;
+              ctx2d.globalAlpha = Math.min(0.86, 0.16 + w * 1.15);
+              ctx2d.lineWidth = 0.85 + w * 2.4;
+              ctx2d.beginPath();
+              ctx2d.moveTo(x0, y0);
+              ctx2d.bezierCurveTo(cp1x, peakY, cp2x, peakY, x1, y1);
+              ctx2d.stroke();
+
+              if (w > 0.14) {
+                const speed = 0.00045 + ROPE_FREQS[h][0] * 0.00035;
+                const t = ((now * speed) + j * 0.19 + h * 0.25) % 1;
+                const mt = 1 - t;
+                const bx = mt*mt*mt*x0 + 3*mt*mt*t*cp1x + 3*mt*t*t*cp2x + t*t*t*x1;
+                const by = mt*mt*mt*y0 + 3*mt*mt*t*peakY + 3*mt*t*t*peakY + t*t*t*y1;
+
+                ctx2d.fillStyle = color;
+                ctx2d.globalAlpha = Math.min(0.95, 0.30 + w * 1.1);
+                ctx2d.beginPath();
+                ctx2d.arc(bx, by, 1.4 + w * 1.6, 0, Math.PI * 2);
+                ctx2d.fill();
+              }
+              ctx2d.restore();
+            }
+          }
+        }
+
+        if (isInspectingToken() && focus < sequence.length - 1) {
+          for (let r = focus + 1; r < sequence.length; r++) {
+            if (!anchors[r]) continue;
+            let meanAttn = 0;
+            let domHead = 0;
+            let maxH = -1;
+            for (let h = 0; h < 4; h++) {
+              const ah = sequence[r].attn.ancestorHeads[h][focus];
+              meanAttn += ah;
+              if (ah > maxH) {
+                maxH = ah;
+                domHead = h;
+              }
+            }
+            meanAttn /= 4;
+            if (meanAttn < 0.09) continue;
+
+            const dst = anchors[r];
+            const x0 = srcAnchor.cx;
+            const y0 = srcAnchor.topY - 2;
+            const x1 = dst.cx;
+            const y1 = dst.topY - 2;
+            const peakY = Math.max(16, Math.min(y0, y1) - Math.min(78, 24 + Math.abs(x1 - x0) * 0.18));
+
+            ctx2d.save();
+            ctx2d.strokeStyle = theme.heads[domHead];
+            ctx2d.globalAlpha = Math.min(0.65, 0.18 + meanAttn * 0.95);
+            ctx2d.lineWidth = 1.0 + meanAttn * 1.4;
+            ctx2d.setLineDash([2.5, 3.5]);
+            ctx2d.beginPath();
+            ctx2d.moveTo(x0, y0);
+            ctx2d.quadraticCurveTo((x0 + x1) * 0.5, peakY, x1, y1);
+            ctx2d.stroke();
+            ctx2d.restore();
+          }
+        }
+      }
+
+      function drawCausalMatrixAndRose(focus) {
+        const matSize = 64.6;
+        const cell = matSize / TOTAL_STEPS;
+        const matX = stageW - matSize - 8;
+        const matY = 8;
+
+        ctx2d.save();
+        ctx2d.strokeStyle = theme.border;
+        ctx2d.globalAlpha = 0.55;
+        ctx2d.lineWidth = 1;
+        ctx2d.strokeRect(matX - 0.5, matY - 0.5, matSize + 1, matSize + 1);
+
+        ctx2d.beginPath();
+        ctx2d.moveTo(matX + cell, matY);
+        ctx2d.lineTo(matX + matSize, matY);
+        ctx2d.lineTo(matX + matSize, matY + matSize - cell);
+        ctx2d.closePath();
+        ctx2d.save();
+        ctx2d.clip();
+        ctx2d.strokeStyle = theme.muted;
+        ctx2d.globalAlpha = 0.17;
+        ctx2d.lineWidth = 0.8;
+        for (let d = -matSize; d < matSize * 2; d += 5.5) {
+          ctx2d.beginPath();
+          ctx2d.moveTo(matX + d, matY);
+          ctx2d.lineTo(matX + d + matSize, matY + matSize);
+          ctx2d.stroke();
+        }
+        ctx2d.restore();
+
+        ctx2d.fillStyle = theme.muted;
+        ctx2d.globalAlpha = 0.72;
+        ctx2d.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx2d.textAlign = 'right';
+        ctx2d.textBaseline = 'top';
+        ctx2d.fillText('−∞', matX + matSize - 3, matY + 2);
+
+        const inspecting = isInspectingToken();
+        for (let r = 0; r < sequence.length; r++) {
+          const tok = sequence[r];
+          for (let c = 0; c <= r; c++) {
+            let meanW = 0;
+            let domH = 0;
+            let best = -1;
+            for (let h = 0; h < 4; h++) {
+              const w = tok.attn.heads[h][c];
+              meanW += w;
+              if (w > best) {
+                best = w;
+                domH = h;
+              }
+            }
+            meanW /= 4;
+
+            const isFocusRow = focus === r;
+            const isFocusCol = focus === c && r > c;
+
+            ctx2d.fillStyle = theme.heads[domH];
+            const baseAlpha = Math.min(0.92, 0.14 + meanW * 1.55);
+            ctx2d.globalAlpha = (isFocusRow || isFocusCol)
+              ? Math.min(1.0, baseAlpha + 0.25)
+              : (focus !== null && inspecting ? baseAlpha * 0.45 : baseAlpha);
+
+            ctx2d.fillRect(
+              matX + c * cell,
+              matY + r * cell,
+              Math.max(1.5, cell - 0.45),
+              Math.max(1.5, cell - 0.45)
+            );
+          }
+        }
+
+        if (focus !== null && focus < sequence.length) {
+          ctx2d.strokeStyle = theme.primary;
+          ctx2d.globalAlpha = 0.65;
+          ctx2d.lineWidth = 0.85;
+          ctx2d.strokeRect(matX, matY + focus * cell, (focus + 1) * cell, cell);
+          if (focus < sequence.length - 1) {
+            ctx2d.strokeRect(
+              matX + focus * cell,
+              matY + (focus + 1) * cell,
+              cell,
+              (sequence.length - 1 - focus) * cell
+            );
+          }
+        }
+        ctx2d.restore();
+
+        const targetPos = focus !== null ? focus : Math.max(0, sequence.length - 1);
+        phaseRotAngle += (targetPos - phaseRotAngle) * 0.22;
+
+        const roseCx = matX - 34;
+        const roseCy = matY + 32;
+        const outerR = 23;
+        const innerR = 11;
+
+        ctx2d.save();
+        ctx2d.strokeStyle = theme.border;
+        ctx2d.globalAlpha = 0.50;
+        ctx2d.lineWidth = 0.9;
+        ctx2d.beginPath();
+        ctx2d.arc(roseCx, roseCy, outerR, 0, Math.PI * 2);
+        ctx2d.stroke();
+
+        ctx2d.globalAlpha = 0.30;
+        ctx2d.beginPath();
+        ctx2d.arc(roseCx, roseCy, innerR, 0, Math.PI * 2);
+        ctx2d.stroke();
+
+        for (let k = 0; k < 8; k++) {
+          const angle = -Math.PI / 2 + phaseRotAngle * ROSE_FREQS[k];
+          const headColor = theme.heads[Math.floor(k / 2)];
+          const len = outerR - (k % 2) * 5;
+          const x = roseCx + Math.cos(angle) * len;
+          const y = roseCy + Math.sin(angle) * len;
+
+          ctx2d.strokeStyle = headColor;
+          ctx2d.globalAlpha = 0.72;
+          ctx2d.lineWidth = 1.15;
+          ctx2d.beginPath();
+          ctx2d.moveTo(roseCx, roseCy);
+          ctx2d.lineTo(x, y);
+          ctx2d.stroke();
+
+          ctx2d.fillStyle = headColor;
+          ctx2d.globalAlpha = 0.9;
+          ctx2d.beginPath();
+          ctx2d.arc(x, y, 1.5, 0, Math.PI * 2);
+          ctx2d.fill();
+        }
+        ctx2d.restore();
+      }
+
+      function drawDriftingGhostsAndEmbers(now) {
+        ctx2d.save();
+        ctx2d.font = 'italic 12px ui-sans-serif, system-ui, sans-serif';
+        ctx2d.textAlign = 'center';
+        ctx2d.textBaseline = 'middle';
+
+        for (let i = floatingGhosts.length - 1; i >= 0; i--) {
+          const g = floatingGhosts[i];
+          const age = now - g.born;
+          if (age >= g.life) {
+            floatingGhosts.splice(i, 1);
+            continue;
+          }
+          const prog = age / g.life;
+          const dt = age / 1000;
+          const x = g.x + g.vx * dt;
+          const y = g.y + g.vy * dt;
+          const fade = Math.sin(Math.min(1, prog * 5) * Math.PI * 0.5) * Math.pow(1 - prog, 1.45);
+
+          ctx2d.fillStyle = theme.muted;
+          ctx2d.globalAlpha = Math.max(0, fade * (0.28 + g.prob * 0.55));
+          ctx2d.fillText(g.text, x, y);
+        }
+
+        for (let i = forkEmbers.length - 1; i >= 0; i--) {
+          const e = forkEmbers[i];
+          const age = now - e.born;
+          if (age >= e.life) {
+            forkEmbers.splice(i, 1);
+            continue;
+          }
+          const prog = age / e.life;
+          const dt = age / 1000;
+          ctx2d.fillStyle = theme.primary;
+          ctx2d.globalAlpha = Math.pow(1 - prog, 1.7) * 0.55;
+          ctx2d.fillText(e.text, e.x + e.vx * dt, e.y + e.vy * dt);
+        }
+
+        ctx2d.restore();
+      }
+
+      // =========================================================================
+      // 8. MAIN ANIMATION & INTERACTION LOOP
+      // =========================================================================
+      function tick(now) {
+        if (!paused) {
+          if (phase === 'generating' && !isInspectingToken() && now >= nextActionAt) {
+            emitNextToken(now);
+          } else if (phase === 'holding' && !(pointerInsideInteractive || pinnedIdx !== null) && now >= nextActionAt) {
+            startNewPass(false);
+          }
+        }
+
+        ctx2d.clearRect(0, 0, stageW, stageH);
+        const focus = activeFocusIdx();
+        drawVaultArches(now, focus);
+        drawDriftingGhostsAndEmbers(now);
+        drawCausalMatrixAndRose(focus);
+
+        requestAnimationFrame(tick);
+      }
+
+      interactiveZoneEl.addEventListener('mouseenter', () => {
+        pointerInsideInteractive = true;
+      });
+      interactiveZoneEl.addEventListener('mouseleave', () => {
+        pointerInsideInteractive = false;
+        hoveredIdx = null;
+        stickyIdx = null;
+        justForked = false;
+        updateInspectionStyles();
+        renderGhostBar();
+        updateHUD();
+      });
+
+      ghostBarEl.addEventListener('mouseenter', () => {
+        pointerInsideGhostBar = true;
+        if (stickyIdx === null && sequence.length > 0) {
+          stickyIdx = sequence.length - 1;
+          justForked = false;
+        }
+        updateInspectionStyles();
+        renderGhostBar();
+        updateHUD();
+      });
+      ghostBarEl.addEventListener('mouseleave', () => {
+        pointerInsideGhostBar = false;
+        justForked = false;
+        updateInspectionStyles();
+        renderGhostBar();
+        updateHUD();
+      });
+
+      stageEl.addEventListener('click', () => {
+        if (pinnedIdx !== null) {
+          pinnedIdx = null;
+          updateInspectionStyles();
+          renderGhostBar();
+          updateHUD();
+        }
+      });
+
+      btnPause.addEventListener('click', () => {
+        paused = !paused;
+        btnPause.textContent = paused ? 'Resume' : 'Pause';
+        if (!paused) nextActionAt = performance.now() + 250;
+      });
+
+      btnSeed.addEventListener('click', () => {
+        startNewPass(true);
+      });
+
+      btnSound.addEventListener('click', () => {
+        const on = Sound.toggle();
+        btnSound.textContent = on ? 'Sound: On' : 'Sound: Off';
+        btnSound.classList.toggle('text-[var(--foreground)]', on);
+        btnSound.classList.toggle('border-[var(--primary)]', on);
+        btnSound.classList.toggle('text-[var(--muted-foreground)]', !on);
+      });
+
+      tauSlider.addEventListener('input', () => {
+        tau = parseFloat(tauSlider.value);
+        tauValEl.textContent = tau.toFixed(2);
+      });
+
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
