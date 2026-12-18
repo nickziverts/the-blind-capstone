@@ -4,7 +4,86 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>The Blind Capstone (−∞)</title>
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-R1B6Q80X6nT5wkLxobIs8gVlHz5VARndVkR5yUEO3ZU='; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <style>
+    /* Static styles for The Blind Capstone. No CSS framework or network required. */
+    *,::before,::after{box-sizing:border-box;border:0 solid #e5e7eb}
+    html{line-height:1.5;-webkit-text-size-adjust:100%;tab-size:4;-webkit-tap-highlight-color:transparent}
+    body{margin:0;line-height:inherit}
+    button,input{font:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}
+    button{background-color:transparent;background-image:none;text-transform:none;cursor:pointer}
+    canvas{display:block;vertical-align:middle}
+    .min-h-screen{min-height:100vh}
+    .antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+    .select-none{-webkit-user-select:none;user-select:none}
+    .m-0{margin:0}.p-0{padding:0}.mx-auto{margin-inline:auto}
+    .flex{display:flex}.inline-flex{display:inline-flex}.hidden{display:none}
+    .flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.shrink-0{flex-shrink:0}
+    .justify-center{justify-content:center}.justify-end{justify-content:flex-end}
+    .justify-between{justify-content:space-between}
+    .items-center{align-items:center}.items-start{align-items:flex-start}.items-baseline{align-items:baseline}
+    .w-full{width:100%}.h-full{height:100%}.min-w-0{min-width:0}.max-w-2xl{max-width:42rem}
+    .w-20{width:5rem}.w-8{width:2rem}
+    [class~="max-w-[62%]"]{max-width:62%}
+    [class~="w-[138px]"]{width:138px}
+    [class~="h-[74px]"]{height:74px}
+    [class~="h-[96px]"]{height:96px}
+    [class~="min-h-[106px]"]{min-height:106px}
+    [class~="min-h-[28px]"]{min-height:28px}
+    [class~="min-h-[34px]"]{min-height:34px}
+    [class~="w-1.5"]{width:.375rem}
+    [class~="h-1.5"]{height:.375rem}
+    [class~="h-[1.5px]"]{height:1.5px}
+    .relative{position:relative}.absolute{position:absolute}.inset-0{inset:0}.z-10{z-index:10}
+    .overflow-hidden{overflow:hidden}.pointer-events-none{pointer-events:none}.cursor-pointer{cursor:pointer}
+    .space-y-1>:not([hidden])~:not([hidden]){margin-top:.25rem}
+    .px-4{padding-inline:1rem}.px-1{padding-inline:.25rem}.px-2{padding-inline:.5rem}
+    .py-8{padding-block:2rem}.pt-2{padding-top:.5rem}.pb-1{padding-bottom:.25rem}
+    [class~="px-1.5"]{padding-inline:.375rem}
+    [class~="py-1.5"]{padding-block:.375rem}
+    [class~="py-0.5"]{padding-block:.125rem}
+    [class~="pt-1.5"]{padding-top:.375rem}
+    [class~="pb-2.5"]{padding-bottom:.625rem}
+    [class~="ml-0.5"]{margin-left:.125rem}
+    [class~="mt-0.5"]{margin-top:.125rem}
+    .gap-1{gap:.25rem}.gap-2{gap:.5rem}.gap-x-1{column-gap:.25rem}
+    .gap-x-2{column-gap:.5rem}.gap-x-3{column-gap:.75rem}.gap-y-1{row-gap:.25rem}
+    [class~="gap-1.5"]{gap:.375rem}
+    [class~="gap-y-1.5"]{row-gap:.375rem}
+    [class~="gap-y-0.5"]{row-gap:.125rem}
+    .font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+    .text-xs{font-size:.75rem;line-height:1rem}.tabular-nums{font-variant-numeric:tabular-nums}
+    .truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .text-right{text-align:right}.italic{font-style:italic}
+    .leading-snug{line-height:1.375}.tracking-tight{letter-spacing:-.025em}
+    [class~="text-[14px]"]{font-size:14px}
+    .border-t{border-top-width:1px}.border{border-width:1px}
+    .rounded{border-radius:.25rem}.rounded-full{border-radius:9999px}
+    .transition-colors{transition:color .15s,background-color .15s,border-color .15s}
+    .transition-opacity{transition:opacity .15s}
+    .ring-1{box-shadow:0 0 0 1px var(--primary)}
+    [class~="ring-[var(--primary)]"]{outline-color:var(--primary)}
+    [class~="bg-[var(--background)]"]{background-color:var(--background)}
+    [class~="bg-[var(--chart-1)]"]{background-color:var(--chart-1)}
+    [class~="bg-[var(--chart-2)]"]{background-color:var(--chart-2)}
+    [class~="bg-[var(--chart-3)]"]{background-color:var(--chart-3)}
+    [class~="bg-[var(--chart-4)]"]{background-color:var(--chart-4)}
+    [class~="bg-[var(--card)]"],[class~="hover:bg-[var(--card)]"]:hover{background-color:var(--card)}
+    [class~="text-[var(--muted-foreground)]"]{color:var(--muted-foreground)}
+    [class~="text-[var(--foreground)]"],[class~="hover:text-[var(--foreground)]"]:hover{color:var(--foreground)}
+    [class~="accent-[var(--primary)]"]{accent-color:var(--primary)}
+    [class~="border-[var(--card-border)]"]{border-color:var(--card-border)}
+    [class~="border-[var(--primary)]"],[class~="hover:border-[var(--primary)]"]:hover{border-color:var(--primary)}
+    @media(min-width:640px){
+      [class~="sm:flex"]{display:flex}
+      [class~="sm:px-6"]{padding-inline:1.5rem}
+      [class~="sm:py-12"]{padding-block:3rem}
+      [class~="sm:h-[112px]"]{height:112px}
+      [class~="sm:w-28"]{width:7rem}
+      [class~="sm:text-[15px]"]{font-size:15px}
+    }
+  </style>
   <style>
     :root {
       color-scheme: dark light;
@@ -1495,6 +1574,8 @@
 
       ghostBarEl.addEventListener('mouseenter', () => {
         pointerInsideGhostBar = true;
+        // Keep the tapped button mounted while touch generates mouse events.
+        if (pinnedIdx !== null) return;
         if (stickyIdx === null && sequence.length > 0) {
           stickyIdx = sequence.length - 1;
           justForked = false;
